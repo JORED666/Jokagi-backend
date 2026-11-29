@@ -8,5 +8,6 @@ function obligatoria(nombre: string): string {
 export const config = {
   puerto: Number(process.env.PUERTO ?? 4000),
   databaseUrl: obligatoria("DATABASE_URL"),
-  corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:3000",
+  // Direcciones del front que pueden usar la API, separadas por coma
+  corsOrigin: (process.env.CORS_ORIGIN ?? "http://localhost:3000").split(",").map((o) => o.trim()),
 };

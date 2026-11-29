@@ -2,6 +2,7 @@
 import cors from "cors";
 import express from "express";
 import { rutasAuth } from "./modules/auth/auth.routes.ts";
+import { rutasEstilistas } from "./modules/estilistas/estilistas.routes.ts";
 import { config } from "./shared/config.ts";
 import { db } from "./shared/db.ts";
 import { rutasServicios } from "./modules/servicios/servicios.routes.ts";
@@ -26,6 +27,7 @@ app.get("/api/salud", async (_req, res) => {
 // Rutas de cada módulo
 app.use("/api/auth", rutasAuth);
 app.use("/api/servicios", rutasServicios);
+app.use("/api/estilistas", rutasEstilistas);
 
 
 // Siempre al final: primero el 404 y después el manejador de errores

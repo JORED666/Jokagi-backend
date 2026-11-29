@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import { config } from "./shared/config.ts";
 import { db } from "./shared/db.ts";
+import { rutasServicios } from "./modules/servicios/servicios.routes.ts";
 import { manejarErrores, rutaNoEncontrada } from "./shared/errores.ts";
 
 export const app = express();
@@ -17,8 +18,8 @@ app.get("/api/salud", async (_req, res) => {
   res.json({ ok: true, mensaje: "API de JOKAGI funcionando", baseDeDatos: rows[0] });
 });
 
-// Aquí se registran las rutas de cada módulo, por ejemplo:
-// app.use("/api/servicios", rutasServicios);
+// Rutas de cada módulo
+app.use("/api/servicios", rutasServicios);
 
 // Siempre al final: primero el 404 y después el manejador de errores
 app.use(rutaNoEncontrada);

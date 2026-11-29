@@ -216,3 +216,19 @@ npm run build
 ```
 
 Las pruebas usan repositorios sustitutos y un servidor HTTP local temporal. No cargan `.env` ni crean usuarios en Supabase. Comprueban registro, validación, normalización, hashes, correo duplicado, JSON malformado, login con los tres roles, credenciales incorrectas, respuesta del router real, firma y expiración del JWT y configuración del secreto.
+
+## Preparación de imágenes de servicios
+
+La API admite imágenes al crear y editar servicios. Requiere la columna de imagen y el bucket descritos a continuación. El formulario del administrador se conecta desde el frontend.
+
+Una sola persona del equipo debe realizar estos pasos en el mismo proyecto Supabase al que apunta el backend:
+
+1. `supabase/migrations/20261129000100_agregar_imagen_servicio.sql`: agrega `public.servicio.imagen_path`, de tipo `text`, opcional. Los servicios existentes quedan sin imagen y mantienen sus datos.
+2. En **Storage**, crear manualmente el bucket `servicios`, con **Public bucket** activado. Configurar y guardar el límite de 5242880 bytes (5 MiB) y los tipos permitidos `image/jpeg`, `image/png` e `image/webp` desde las opciones del bucket. No crear políticas que permitan cargar archivos a visitantes.
+3. `supabase/verificar_imagenes_servicios.sql`: consulta la columna, la configuración del bucket y las políticas de Storage; no modifica datos.
+
+La migración de `imagen_path` se revisa y autoriza antes de ejecutarla en el SQL Editor. Tiene su propia transacción; si falla, revisar el error antes de continuar. No repetir una migración que ya terminó correctamente. Si la columna ya existe, se detiene para no sobrescribirla. Si el bucket ya existe, verificar su configuración antes de hacer cambios. Los archivos se guardan en Git, pero guardarlos o descargarlos no ejecuta el SQL; coordinar su aplicación con el equipo. Después de aplicar una migración no se edita: los ajustes posteriores van en migraciones nuevas. El bucket se crea manualmente; no hay una migración para crearlo.
+
+En `imagen_path` se guardará únicamente una ruta relativa al bucket, por ejemplo `cortes/corte-clasico.webp`. Si no hay imagen, se utiliza `NULL`; no se guardan contraseñas, URLs firmadas ni archivos binarios en esa columna.
+
+El bucket permite lectura pública de las fotografías mediante su URL. La migración de `imagen_path` no crea políticas de escritura para visitantes ni usuarios de Supabase Auth. El backend usa una credencial exclusiva del servidor para cargar archivos, después de verificar el JWT de JOKAGI y el rol administrador. No se modifica `storage.objects` directamente para subir o borrar archivos; se utiliza el panel o la API de Storage.

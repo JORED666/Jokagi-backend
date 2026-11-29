@@ -14,3 +14,13 @@ export const registroSchema = z.object({
 });
 
 export type DatosRegistro = z.infer<typeof registroSchema>;
+
+export const loginSchema = z.object({
+  correo: z.string().trim().toLowerCase().max(150, "Usa un máximo de 150 caracteres.")
+    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Escribe un correo electrónico válido."),
+  // El login no vuelve a exigir las reglas de creación de una contraseña.
+  password: z.string().min(1, "Escribe tu contraseña.")
+    .refine((valor) => Buffer.byteLength(valor, "utf8") <= 72, "La contraseña no puede superar 72 bytes."),
+}).strict();
+
+export type DatosLogin = z.infer<typeof loginSchema>;

@@ -104,7 +104,7 @@ Salen de los `TODO backend:` del front.
 | Método | Ruta | Quién | Para qué |
 |---|---|---|---|
 | GET | `/api/salud` | todos | Saber si la API está viva ✅ |
-| POST | `/api/auth/registro` | público | Crear cuenta de cliente |
+| POST | `/api/auth/registro` | público | Crear cuenta de cliente ✅ |
 | POST | `/api/auth/login` | público | Iniciar sesión (devuelve token) |
 | GET | `/api/servicios` | todos | Catálogo (`?incluirInactivos=true` solo admin) |
 | POST · PUT | `/api/servicios` · `/api/servicios/:id` | admin | Crear y editar servicios |
@@ -117,3 +117,53 @@ Salen de los `TODO backend:` del front.
 | POST | `/api/citas` | cliente, admin | Agendar (usa `agendar_cita()` de la BD) |
 | PATCH | `/api/citas/:id` | según el rol | Confirmar, completar o cancelar |
 | GET · POST · PUT | `/api/usuarios` · `/api/usuarios/:id` | admin | Administrar usuarios |
+
+## Registro de clientes
+
+`POST /api/auth/registro`, con `Content-Type: application/json`:
+
+```json
+{
+  "nombre": "Mariana Ruiz",
+  "correo": "mariana@correo.com",
+  "telefono": "5549201834",
+  "password": "MiClave123",
+  "confirmar": "MiClave123"
+}
+```
+
+- Nombre: de 2 a 100 caracteres, sin espacios en los extremos.
+- Correo: válido, hasta 150 caracteres (límite actual de la BD); se guarda en minúsculas y sin espacios en los extremos.
+- Teléfono: exactamente 10 dígitos, sin prefijo de país.
+- Contraseña: mínimo 8 caracteres, con letras y números, y máximo 72 bytes UTF-8 para evitar truncamiento en bcrypt. No se recorta ni se normaliza.
+- Confirmación: obligatoria e idéntica a la contraseña.
+- Se rechazan campos adicionales. El backend asigna el rol `cliente` consultando `rol.nombre_rol`; nunca acepta un rol enviado por el navegador.
+
+Respuesta `201`:
+
+```json
+{
+  "mensaje": "Tu cuenta se creó correctamente",
+  "usuario": {
+    "id_usuario": 7,
+    "nombre": "Mariana Ruiz",
+    "correo": "mariana@correo.com",
+    "telefono": "5549201834",
+    "rol": "cliente"
+  }
+}
+```
+
+Los datos inválidos producen `400` con errores por campo y el correo duplicado produce `409`. La contraseña se guarda como hash bcrypt con costo 12; la API no devuelve contraseñas, hashes ni un token. Después del registro, el frontend puede dirigir al login.
+
+Requiere las tablas `usuario` y `rol`, el rol `cliente` y la restricción `usuario_correo_key` del esquema inicial. No aplica migraciones automáticamente. El formulario actual del frontend todavía debe conectarse a este endpoint; su límite de correo de 254 caracteres debe alinearse con los 150 de la BD.
+
+### Verificación
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+Las pruebas usan repositorios sustitutos y un servidor HTTP local temporal. No cargan `.env` ni crean usuarios en Supabase. Comprueban validación, normalización, hash verificable, correo duplicado (incluido el conflicto al insertar), respuestas HTTP y JSON malformado.

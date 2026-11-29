@@ -1,6 +1,7 @@
 // Arma la aplicación de Express: configuración general, rutas y errores.
 import cors from "cors";
 import express from "express";
+import { rutasAuth } from "./modules/auth/auth.routes.ts";
 import { config } from "./shared/config.ts";
 import { db } from "./shared/db.ts";
 import { manejarErrores, rutaNoEncontrada } from "./shared/errores.ts";
@@ -16,6 +17,8 @@ app.get("/api/salud", async (_req, res) => {
   );
   res.json({ ok: true, mensaje: "API de JOKAGI funcionando", baseDeDatos: rows[0] });
 });
+
+app.use("/api/auth", rutasAuth);
 
 // Aquí se registran las rutas de cada módulo, por ejemplo:
 // app.use("/api/servicios", rutasServicios);

@@ -22,6 +22,11 @@ export function rutaNoEncontrada(req: Request, res: Response) {
 
 /** Último middleware: convierte cualquier error en la respuesta JSON que espera el front. */
 export function manejarErrores(err: unknown, _req: Request, res: Response, _next: NextFunction) {
+  // No registrar el cuerpo de un JSON inválido: puede contener contraseñas.
+  if (err instanceof SyntaxError && "type" in err && err.type === "entity.parse.failed") {
+    res.status(400).json({ error: "El cuerpo de la solicitud debe ser JSON válido" });
+    return;
+  }
   if (err instanceof ErrorApi) {
     res.status(err.status).json({ error: err.message, errores: err.errores });
     return;

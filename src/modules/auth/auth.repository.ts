@@ -1,5 +1,31 @@
 import { db } from "../../shared/db.ts";
 
+export type Rol = "cliente" | "estilista" | "administrador";
+
+export interface UsuarioLogin {
+  id_usuario: number;
+  nombre: string;
+  correo: string;
+  telefono: string;
+  rol: Rol;
+  especialidad: string | null;
+  password_hash: string;
+}
+
+export async function buscarUsuarioPorCorreo(correo: string): Promise<UsuarioLogin | null> {
+  const { rows } = await db.query<UsuarioLogin>(
+    `SELECT u.id_usuario, u.nombre, u.correo, u.telefono, u.password_hash,
+            r.nombre_rol AS rol, e.especialidad
+     FROM usuario u
+     JOIN rol r ON r.id_rol = u.id_rol
+     LEFT JOIN estilista e ON e.id_estilista = u.id_usuario
+     WHERE lower(u.correo) = $1`,
+    [correo],
+  );
+  // No elegir arbitrariamente una cuenta si existen correos que solo difieren en mayúsculas.
+  return rows.length === 1 ? rows[0] : null;
+}
+
 export interface ClienteRegistrado {
   id_usuario: number;
   nombre: string;

@@ -105,7 +105,7 @@ Salen de los `TODO backend:` del front.
 |---|---|---|---|
 | GET | `/api/salud` | todos | Saber si la API está viva ✅ |
 | POST | `/api/auth/registro` | público | Crear cuenta de cliente ✅ |
-| POST | `/api/auth/login` | público | Iniciar sesión (devuelve token) |
+| POST | `/api/auth/login` | público | Iniciar sesión (devuelve token) ✅ |
 | GET | `/api/servicios` | todos | Catálogo (`?incluirInactivos=true` solo admin) |
 | POST · PUT | `/api/servicios` · `/api/servicios/:id` | admin | Crear y editar servicios |
 | GET | `/api/estilistas` | todos | Lista de estilistas |
@@ -156,7 +156,56 @@ Respuesta `201`:
 
 Los datos inválidos producen `400` con errores por campo y el correo duplicado produce `409`. La contraseña se guarda como hash bcrypt con costo 12; la API no devuelve contraseñas, hashes ni un token. Después del registro, el frontend puede dirigir al login.
 
-Requiere las tablas `usuario` y `rol`, el rol `cliente` y la restricción `usuario_correo_key` del esquema inicial. No aplica migraciones automáticamente. El formulario actual del frontend todavía debe conectarse a este endpoint; su límite de correo de 254 caracteres debe alinearse con los 150 de la BD.
+Requiere las tablas `usuario` y `rol`, el rol `cliente` y la restricción `usuario_correo_key` del esquema inicial. No aplica migraciones automáticamente. El formulario del frontend debe enviar los campos del contrato anterior y respetar el límite de 150 caracteres del correo.
+
+## Inicio de sesión
+
+Antes de arrancar el servidor, configura `JWT_SECRET` en tu `.env`: es obligatorio y debe tener al menos 32 bytes. Genera un secreto aleatorio localmente y copia el resultado en esa variable; no lo compartas ni lo subas a GitHub:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+`POST /api/auth/login`, con `Content-Type: application/json`:
+
+```json
+{
+  "correo": "mariana@correo.com",
+  "password": "MiClave123"
+}
+```
+
+El correo se convierte a minúsculas y se recortan sus espacios exteriores (máximo 150 caracteres). La contraseña no se modifica: debe estar presente y no superar 72 bytes UTF-8. No se vuelven a exigir las reglas de creación. Solo se aceptan esos dos campos.
+
+Respuesta `200`:
+
+```json
+{
+  "token": "<JWT firmado>",
+  "usuario": {
+    "id_usuario": 7,
+    "nombre": "Mariana Ruiz",
+    "correo": "mariana@correo.com",
+    "telefono": "5549201834",
+    "rol": "cliente",
+    "especialidad": null
+  }
+}
+```
+
+Admite `cliente`, `estilista` y `administrador`, según el rol guardado en la BD. Consulta las tablas `usuario`, `rol` y `estilista` del esquema inicial. La respuesta lleva `Cache-Control: no-store` y nunca incluye la contraseña ni su hash.
+
+Datos inválidos producen `400` con errores por campo. Un correo inexistente o una contraseña incorrecta producen el mismo `401`:
+
+```json
+{ "error": "Correo o contraseña incorrectos" }
+```
+
+Si hay cuentas cuyos correos solo difieren en mayúsculas, el login se rechaza para evitar elegir una cuenta arbitrariamente; el equipo debe corregir esos duplicados.
+
+El JWT se firma con `jose` y HS256. Contiene `sub` (identificador de usuario como texto), `rol`, `iat`, `exp`, `iss: jokagi-backend` y `aud: jokagi-frontend`; vence a las dos horas. El cliente lo podrá enviar como `Authorization: Bearer <token>`. Este cambio emite el token; la verificación del token y los permisos en rutas protegidas corresponden a los middlewares pendientes. No incluye renovación de sesión ni recuperación de contraseña.
+
+La conexión del formulario de login se implementa en el frontend. No es necesario modificar la BD para este endpoint.
 
 ### Verificación
 
@@ -166,4 +215,4 @@ npm test
 npm run build
 ```
 
-Las pruebas usan repositorios sustitutos y un servidor HTTP local temporal. No cargan `.env` ni crean usuarios en Supabase. Comprueban validación, normalización, hash verificable, correo duplicado (incluido el conflicto al insertar), respuestas HTTP y JSON malformado.
+Las pruebas usan repositorios sustitutos y un servidor HTTP local temporal. No cargan `.env` ni crean usuarios en Supabase. Comprueban registro, validación, normalización, hashes, correo duplicado, JSON malformado, login con los tres roles, credenciales incorrectas, respuesta del router real, firma y expiración del JWT y configuración del secreto.

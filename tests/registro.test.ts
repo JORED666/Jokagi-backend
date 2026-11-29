@@ -6,6 +6,7 @@ import { compare } from "bcryptjs";
 
 // Las pruebas no cargan .env ni se conectan a la base de datos del equipo.
 process.env.DATABASE_URL = "postgresql://pruebas:pruebas@localhost:5432/pruebas";
+process.env.JWT_SECRET = "secreto-solo-para-pruebas-de-registro-32-bytes";
 const { registroSchema } = await import("../src/modules/auth/auth.schemas.ts");
 const { crearRegistroCliente } = await import("../src/modules/auth/auth.service.ts");
 const { crearControladorRegistro } = await import("../src/modules/auth/auth.controller.ts");

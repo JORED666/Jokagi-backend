@@ -5,3 +5,6 @@ import * as controller from "./servicios.controller.ts";
 export const rutasServicios = Router();
 
 rutasServicios.get("/", controller.listar); // público: el catálogo lo ve cualquiera
+// TODO auth: proteger con sesión + rol administrador
+rutasServicios.post("/", controller.crear);
+rutasServicios.put("/:id", controller.actualizar);

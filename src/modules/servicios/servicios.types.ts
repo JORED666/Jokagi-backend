@@ -7,3 +7,6 @@ export interface Servicio {
   precio: number;
   activo: boolean;
 }
+
+/** Lo que llega en el body al crear o editar (todo menos el id). */
+export type DatosServicio = Omit<Servicio, "id_servicio">;

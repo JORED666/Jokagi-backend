@@ -8,6 +8,8 @@ import { db } from "./shared/db.ts";
 import { rutasServicios } from "./modules/servicios/servicios.routes.ts";
 import { manejarErrores, rutaNoEncontrada } from "./shared/errores.ts";
 import { rutasUsuarios } from "./modules/usuarios/usuarios.routes.ts";
+import { rutasCitas } from "./modules/citas/citas.routes.ts";
+import { rutasDisponibilidad } from "./modules/disponibilidad/disponibilidad.routes.ts";
 
 export const app = express();
 app.use(cors({ origin: config.corsOrigin })); // solo el front puede usar la API desde el navegador
@@ -28,7 +30,8 @@ app.get("/api/salud", async (_req, res) => {
 app.use("/api/auth", rutasAuth);
 app.use("/api/servicios", rutasServicios);
 app.use("/api/estilistas", rutasEstilistas);
-
+app.use("/api/disponibilidad", rutasDisponibilidad);
+app.use("/api/citas", rutasCitas);
 
 // Siempre al final: primero el 404 y después el manejador de errores
 app.use(rutaNoEncontrada);

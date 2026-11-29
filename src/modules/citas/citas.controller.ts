@@ -9,3 +9,8 @@ export async function listar(req: Request, res: Response) {
   res.set("Cache-Control", "no-store"); // lleva datos de clientes
   res.json(await servicio.listarAgenda(validarFiltros(req.query), usuarioDe(req)));
 }
+/** GET /api/citas/mias */
+export async function misCitas(req: Request, res: Response) {
+  res.set("Cache-Control", "no-store"); // datos personales
+  res.json(await servicio.listarMisCitas(usuarioDe(req)));
+}

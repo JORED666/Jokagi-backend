@@ -8,3 +8,7 @@ export function listarAgenda(filtros: Filtros, sesion: UsuarioSesion) {
   const estilista = sesion.rol === "estilista" ? sesion.id_usuario : filtros.estilista;
   return repositorio.listar({ ...filtros, estilista });
 }
+/** Mis citas: el cliente solo ve las suyas (el id sale del token, nunca de la URL). */
+export function listarMisCitas(sesion: UsuarioSesion) {
+  return repositorio.listar({ cliente: sesion.id_usuario });
+}

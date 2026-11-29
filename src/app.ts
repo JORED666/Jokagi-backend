@@ -6,10 +6,13 @@ import { config } from "./shared/config.ts";
 import { db } from "./shared/db.ts";
 import { rutasServicios } from "./modules/servicios/servicios.routes.ts";
 import { manejarErrores, rutaNoEncontrada } from "./shared/errores.ts";
+import { rutasUsuarios } from "./modules/usuarios/usuarios.routes.ts";
 
 export const app = express();
 app.use(cors({ origin: config.corsOrigin })); // solo el front puede usar la API desde el navegador
 app.use(express.json()); // convierte el cuerpo de las peticiones JSON en objetos
+
+app.use("/api/usuarios", rutasUsuarios);
 
 // Ruta de prueba: dice si la API está viva y si se conecta a la base de datos
 app.get("/api/salud", async (_req, res) => {

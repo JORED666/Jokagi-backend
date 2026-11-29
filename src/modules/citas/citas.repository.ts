@@ -20,7 +20,8 @@ export interface CitaAgenda {
   cliente: { id_usuario: number; nombre: string; telefono: string };
 }
 
-export async function listar({ estilista, desde, hasta }: Filtros): Promise<CitaAgenda[]> {
+/** Filtros de la agenda + "cliente" para Mis citas (solo las de ese cliente). */
+export async function listar({ estilista, desde, hasta, cliente }: Filtros & { cliente?: number }): Promise<CitaAgenda[]> {
   const { rows } = await db.query<CitaAgenda>(
     `SELECT c.id_cita,
             c.estado,
@@ -48,8 +49,9 @@ export async function listar({ estilista, desde, hasta }: Filtros): Promise<Cita
       WHERE ($1::int IS NULL OR d.id_estilista = $1)
         AND ($2::date IS NULL OR d.fecha >= $2)
         AND ($3::date IS NULL OR d.fecha <= $3)
+        AND ($4::int IS NULL OR c.id_usuario = $4)
       ORDER BY d.fecha, d.hora_inicio`,
-    [estilista ?? null, desde ?? null, hasta ?? null],
+    [estilista ?? null, desde ?? null, hasta ?? null, cliente ?? null],
   );
   return rows;
 }

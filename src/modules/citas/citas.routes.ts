@@ -5,4 +5,8 @@ import * as controller from "./citas.controller.ts";
 
 export const rutasCitas = Router();
 
+// Agenda: el admin ve todas; la estilista solo la suya
 rutasCitas.get("/", autenticar, permitir("administrador", "estilista"), controller.listar);
+
+// Mis citas: solo el cliente, y solo las suyas
+rutasCitas.get("/mias", autenticar, permitir("cliente"), controller.misCitas);

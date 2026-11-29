@@ -55,3 +55,40 @@ export async function listar({ estilista, desde, hasta, cliente }: Filtros & { c
   );
   return rows;
 }
+// ---------------------------------------------------------------------
+// Agendar
+// ---------------------------------------------------------------------
+
+/** Cuántos de esos servicios existen y están activos. */
+export async function contarServiciosActivos(ids: number[]): Promise<number> {
+  const { rows } = await db.query<{ total: number }>(
+    "SELECT COUNT(*)::int AS total FROM servicio WHERE id_servicio = ANY($1::int[]) AND activo",
+    [ids],
+  );
+  return rows[0].total;
+}
+
+/** ¿Ese usuario existe y tiene rol cliente? (para cuando el admin agenda a nombre de alguien) */
+export async function esCliente(idUsuario: number): Promise<boolean> {
+  const { rows } = await db.query<{ es: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1 FROM usuario u JOIN rol r ON r.id_rol = u.id_rol
+        WHERE u.id_usuario = $1 AND r.nombre_rol = 'cliente'
+     ) AS es`,
+    [idUsuario],
+  );
+  return rows[0].es;
+}
+
+/**
+ * Llama a la función agendar_cita() de la BD: en UNA transacción bloquea el horario,
+ * revisa que esté libre y en el futuro, crea la cita, guarda sus servicios (el trigger
+ * revisa que quepan en el bloque) y marca el bloque como reservado.
+ */
+export async function agendar(idUsuario: number, idDisponibilidad: number, servicios: number[]): Promise<number> {
+  const { rows } = await db.query<{ id_cita: number }>(
+    "SELECT agendar_cita($1, $2, $3::int[]) AS id_cita",
+    [idUsuario, idDisponibilidad, servicios],
+  );
+  return rows[0].id_cita;
+}

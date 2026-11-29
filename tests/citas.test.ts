@@ -11,6 +11,7 @@ const { rutasCitas } = await import("../src/modules/citas/citas.routes.ts");
 const { manejarErrores } = await import("../src/shared/errores.ts");
 
 const app = express();
+app.use(express.json());
 app.use("/api/citas", rutasCitas);
 app.use(manejarErrores);
 const servidor = app.listen(0);
@@ -23,6 +24,15 @@ async function estado(ruta: string, token?: string) {
   return r.status;
 }
 
+async function agendar(body: unknown, token?: string) {
+  const r = await fetch(`http://localhost:${port}/api/citas`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  });
+  return { status: r.status, cuerpo: await r.json() };
+}
+
 test("GET /api/citas/mias: sin sesión 401; estilista y admin 403 (sin llegar a la base de datos)", async () => {
   assert.equal(await estado("/api/citas/mias"), 401);
   assert.equal(await estado("/api/citas/mias", await firmarToken({ id_usuario: 2, rol: "estilista" })), 403);
@@ -32,4 +42,25 @@ test("GET /api/citas/mias: sin sesión 401; estilista y admin 403 (sin llegar a 
 test("GET /api/citas (agenda): sin sesión 401 y cliente 403", async () => {
   assert.equal(await estado("/api/citas"), 401);
   assert.equal(await estado("/api/citas", await firmarToken({ id_usuario: 4, rol: "cliente" })), 403);
+});
+
+test("POST /api/citas: sin sesión 401 y estilista 403", async () => {
+  assert.equal((await agendar({ id_disponibilidad: 1, servicios: [1] })).status, 401);
+  const estilista = await firmarToken({ id_usuario: 2, rol: "estilista" });
+  assert.equal((await agendar({ id_disponibilidad: 1, servicios: [1] }, estilista)).status, 403);
+});
+
+test("POST /api/citas: datos inválidos dan 400 con errores por campo (sin llegar a la base de datos)", async () => {
+  const cliente = await firmarToken({ id_usuario: 4, rol: "cliente" });
+  for (const body of [
+    {},
+    { id_disponibilidad: "1", servicios: [1] },
+    { id_disponibilidad: 1, servicios: [] },
+    { id_disponibilidad: 1, servicios: [1, 1] },
+    { id_disponibilidad: 1, servicios: [1], estado: "confirmada" },
+  ]) {
+    const r = await agendar(body, cliente);
+    assert.equal(r.status, 400, JSON.stringify(body));
+    assert.equal(r.cuerpo.error, "Revisa los datos de la cita");
+  }
 });

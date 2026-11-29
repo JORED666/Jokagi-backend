@@ -10,3 +10,6 @@ rutasCitas.get("/", autenticar, permitir("administrador", "estilista"), controll
 
 // Mis citas: solo el cliente, y solo las suyas
 rutasCitas.get("/mias", autenticar, permitir("cliente"), controller.misCitas);
+
+// Agendar: el cliente para sí mismo; el admin a nombre de un cliente
+rutasCitas.post("/", autenticar, permitir("cliente", "administrador"), controller.agendar);

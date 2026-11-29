@@ -1,15 +1,20 @@
 // Arma la aplicación de Express: configuración general, rutas y errores.
 import cors from "cors";
 import express from "express";
+import { config } from "./shared/config.ts";
+import { db } from "./shared/db.ts";
 import { manejarErrores, rutaNoEncontrada } from "./shared/errores.ts";
 
 export const app = express();
-app.use(cors()); // deja que el front (localhost:3000) le hable a la API
+app.use(cors({ origin: config.corsOrigin })); // solo el front puede usar la API desde el navegador
 app.use(express.json()); // convierte el cuerpo de las peticiones JSON en objetos
 
-// Ruta de prueba: sirve para saber si la API está viva
-app.get("/api/salud", (_req, res) => {
-  res.json({ ok: true, mensaje: "API de JOKAGI funcionando" });
+// Ruta de prueba: dice si la API está viva y si se conecta a la base de datos
+app.get("/api/salud", async (_req, res) => {
+  const { rows } = await db.query(
+    "SELECT current_setting('TimeZone') AS zona_horaria, to_char(NOW(), 'YYYY-MM-DD HH24:MI') AS hora_bd, (SELECT COUNT(*)::int FROM servicio) AS servicios",
+  );
+  res.json({ ok: true, mensaje: "API de JOKAGI funcionando", baseDeDatos: rows[0] });
 });
 
 // Aquí se registran las rutas de cada módulo, por ejemplo:

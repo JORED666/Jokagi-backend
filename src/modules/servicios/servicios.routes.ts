@@ -1,10 +1,14 @@
-// Capa routes: qué URL va a qué controller (y, más adelante, qué rol puede entrar).
+// Capa routes: qué URL va a qué controller y qué rol puede entrar.
 import { Router } from "express";
+import { autenticar, sesionOpcional } from "../../shared/middlewares/autenticar.ts";
+import { permitir } from "../../shared/middlewares/permitir.ts";
 import * as controller from "./servicios.controller.ts";
 
 export const rutasServicios = Router();
 
-rutasServicios.get("/", controller.listar); // público: el catálogo lo ve cualquiera
-// TODO auth: proteger con sesión + rol administrador
-rutasServicios.post("/", controller.crear);
-rutasServicios.put("/:id", controller.actualizar);
+// Público: el catálogo lo ve cualquiera. Con sesión de admin, ?incluirInactivos=true trae también los inactivos.
+rutasServicios.get("/", sesionOpcional, controller.listar);
+
+// Solo el administrador crea y edita servicios
+rutasServicios.post("/", autenticar, permitir("administrador"), controller.crear);
+rutasServicios.put("/:id", autenticar, permitir("administrador"), controller.actualizar);

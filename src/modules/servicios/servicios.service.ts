@@ -5,12 +5,12 @@ import type { DatosServicio } from "./servicios.types.ts";
 
 interface OpcionesListado {
   incluirInactivos: boolean;
+  esAdmin: boolean;
 }
 
-/** Catálogo: por defecto solo los activos; el admin puede pedir también los inactivos. */
-export async function listarServicios({ incluirInactivos }: OpcionesListado) {
-  // TODO auth: solo el administrador puede ver los inactivos (cuando exista el login)
-  return repositorio.listar(incluirInactivos);
+/** Catálogo: por defecto solo los activos. Solo el administrador puede ver también los inactivos. */
+export async function listarServicios({ incluirInactivos, esAdmin }: OpcionesListado) {
+  return repositorio.listar(incluirInactivos && esAdmin);
 }
 
 /** No puede haber dos servicios con el mismo nombre (sin importar mayúsculas). */

@@ -6,7 +6,8 @@ import { validarDatosServicio, validarId } from "./servicios.schemas.ts";
 /** GET /api/servicios  ·  GET /api/servicios?incluirInactivos=true */
 export async function listar(req: Request, res: Response) {
   const incluirInactivos = req.query.incluirInactivos === "true";
-  const servicios = await servicio.listarServicios({ incluirInactivos });
+  const esAdmin = req.usuario?.rol === "administrador"; // lo llena sesionOpcional si viene token
+  const servicios = await servicio.listarServicios({ incluirInactivos, esAdmin });
   res.json(servicios);
 }
 

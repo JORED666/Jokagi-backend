@@ -28,3 +28,25 @@ export function validarAgendar(body: unknown): DatosAgendar {
   }
   return resultado.data;
 }
+
+/** PATCH /api/citas/:id  ·  { estado: "confirmada" | "completada" | "cancelada" } */
+const cambiarEstadoSchema = z.object({
+  estado: z.enum(["confirmada", "completada", "cancelada"], "Estado inválido."),
+}).strict();
+
+export type NuevoEstado = z.infer<typeof cambiarEstadoSchema>["estado"];
+
+export function validarCambioEstado(body: unknown): NuevoEstado {
+  const resultado = cambiarEstadoSchema.safeParse(body);
+  if (!resultado.success) {
+    throw new ErrorApi("Revisa los datos de la cita", 400, { estado: "Usa confirmada, completada o cancelada." });
+  }
+  return resultado.data.estado;
+}
+
+/** El :id de la URL debe ser un número entero positivo. */
+export function validarIdCita(valor: unknown): number {
+  const id = Number(valor);
+  if (!Number.isInteger(id) || id <= 0) throw new ErrorApi("La cita no existe", 404);
+  return id;
+}

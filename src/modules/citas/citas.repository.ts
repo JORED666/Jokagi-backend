@@ -92,3 +92,41 @@ export async function agendar(idUsuario: number, idDisponibilidad: number, servi
   );
   return rows[0].id_cita;
 }
+
+// ---------------------------------------------------------------------
+// Cambiar estado (confirmar, completar, cancelar)
+// ---------------------------------------------------------------------
+
+export interface CitaParaCambio {
+  id_cita: number;
+  estado: string;
+  id_usuario: number; // cliente
+  id_estilista: number;
+  ya_empezo: boolean; // la hora de inicio ya llegó
+}
+
+export async function buscarParaCambio(idCita: number): Promise<CitaParaCambio | null> {
+  const { rows } = await db.query<CitaParaCambio>(
+    `SELECT c.id_cita, c.estado, c.id_usuario, d.id_estilista,
+            (d.fecha + d.hora_inicio) <= NOW() AS ya_empezo
+       FROM cita c
+       JOIN disponibilidad d ON d.id_disponibilidad = c.id_disponibilidad
+      WHERE c.id_cita = $1`,
+    [idCita],
+  );
+  return rows[0] ?? null;
+}
+
+/** Confirmar o completar. Solo cambia si sigue en el estado esperado (por si alguien la cambió antes). */
+export async function cambiarEstado(idCita: number, de: string, a: string): Promise<boolean> {
+  const { rowCount } = await db.query(
+    "UPDATE cita SET estado = $3 WHERE id_cita = $1 AND estado = $2",
+    [idCita, de, a],
+  );
+  return rowCount === 1;
+}
+
+/** Cancelar con la función de la BD: marca la cita cancelada y libera el horario en una transacción. */
+export async function cancelar(idCita: number): Promise<void> {
+  await db.query("SELECT cancelar_cita($1)", [idCita]);
+}

@@ -3,7 +3,7 @@ import { ErrorApi } from "../../shared/errores.ts";
 import type { Filtros } from "../../shared/filtros.ts";
 import type { UsuarioSesion } from "../../shared/middlewares/autenticar.ts";
 import * as repositorio from "./citas.repository.ts";
-import type { DatosAgendar } from "./citas.schemas.ts";
+import type { DatosAgendar, NuevoEstado } from "./citas.schemas.ts";
 
 /** El admin ve toda la agenda; una estilista solo la suya, pida lo que pida. */
 export function listarAgenda(filtros: Filtros, sesion: UsuarioSesion) {
@@ -63,4 +63,58 @@ export async function agendarCita(datos: DatosAgendar, sesion: UsuarioSesion) {
   } catch (error) {
     traducirErrorBD(error);
   }
+}
+
+// ---------------------------------------------------------------------
+// Cambiar estado
+// ---------------------------------------------------------------------
+
+/** Qué cambios puede hacer cada rol (desde -> hacia). */
+const CAMBIOS: Record<UsuarioSesion["rol"], Record<string, NuevoEstado[]>> = {
+  cliente: { pendiente: ["cancelada"], confirmada: ["cancelada"] },
+  estilista: { pendiente: ["confirmada"], confirmada: ["completada"] },
+  administrador: { pendiente: ["confirmada", "cancelada"], confirmada: ["completada", "cancelada"] },
+};
+
+const MENSAJES: Record<NuevoEstado, string> = {
+  confirmada: "La cita quedó confirmada",
+  completada: "La cita quedó completada",
+  cancelada: "La cita quedó cancelada",
+};
+
+/**
+ * Cliente: cancela SUS citas antes de que empiecen.
+ * Estilista: confirma y completa SUS citas (completar solo cuando ya empezó).
+ * Admin: cualquiera de los cambios válidos.
+ */
+export async function cambiarEstadoCita(idCita: number, nuevo: NuevoEstado, sesion: UsuarioSesion) {
+  const cita = await repositorio.buscarParaCambio(idCita);
+  // A quien no le pertenece la cita se le responde igual que si no existiera
+  const esSuya =
+    sesion.rol === "administrador" ||
+    (sesion.rol === "cliente" && cita?.id_usuario === sesion.id_usuario) ||
+    (sesion.rol === "estilista" && cita?.id_estilista === sesion.id_usuario);
+  if (!cita || !esSuya) throw new ErrorApi("La cita no existe", 404);
+
+  if (!(CAMBIOS[sesion.rol][cita.estado] ?? []).includes(nuevo)) {
+    throw new ErrorApi(`No se puede pasar una cita ${cita.estado} a ${nuevo}`, 409);
+  }
+  if (nuevo === "completada" && !cita.ya_empezo) {
+    throw new ErrorApi("Solo puedes completar una cita cuando ya llegó su hora", 409);
+  }
+  if (nuevo === "cancelada" && sesion.rol === "cliente" && cita.ya_empezo) {
+    throw new ErrorApi("Ya no puedes cancelar una cita que ya empezó. Comunícate con el salón.", 409);
+  }
+
+  if (nuevo === "cancelada") {
+    try {
+      await repositorio.cancelar(idCita);
+    } catch (error) {
+      if ((error as { code?: string }).code === "P0001") throw new ErrorApi("La cita ya no se puede cancelar", 409);
+      throw error;
+    }
+  } else if (!(await repositorio.cambiarEstado(idCita, cita.estado, nuevo))) {
+    throw new ErrorApi("La cita cambió mientras tanto. Recarga e inténtalo de nuevo.", 409);
+  }
+  return { mensaje: MENSAJES[nuevo], id_cita: idCita, estado: nuevo };
 }

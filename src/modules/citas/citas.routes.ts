@@ -13,3 +13,6 @@ rutasCitas.get("/mias", autenticar, permitir("cliente"), controller.misCitas);
 
 // Agendar: el cliente para sí mismo; el admin a nombre de un cliente
 rutasCitas.post("/", autenticar, permitir("cliente", "administrador"), controller.agendar);
+
+// Cambiar estado: cliente cancela; estilista confirma y completa; admin todo (las reglas están en el service)
+rutasCitas.patch("/:id", autenticar, permitir("cliente", "estilista", "administrador"), controller.cambiarEstado);

@@ -64,3 +64,24 @@ test("POST /api/citas: datos inválidos dan 400 con errores por campo (sin llega
     assert.equal(r.cuerpo.error, "Revisa los datos de la cita");
   }
 });
+
+async function cambiar(id: string, body: unknown, token?: string) {
+  const r = await fetch(`http://localhost:${port}/api/citas/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  });
+  return { status: r.status, cuerpo: await r.json() };
+}
+
+test("PATCH /api/citas/:id: sin sesión 401; id o estado inválidos 404/400 (sin llegar a la base de datos)", async () => {
+  assert.equal((await cambiar("1", { estado: "cancelada" })).status, 401);
+  const cliente = await firmarToken({ id_usuario: 4, rol: "cliente" });
+  assert.equal((await cambiar("abc", { estado: "cancelada" }, cliente)).status, 404);
+  assert.equal((await cambiar("0", { estado: "cancelada" }, cliente)).status, 404);
+  for (const body of [{}, { estado: "pendiente" }, { estado: "cancelada", extra: 1 }]) {
+    const r = await cambiar("1", body, cliente);
+    assert.equal(r.status, 400, JSON.stringify(body));
+    assert.equal(r.cuerpo.errores.estado, "Usa confirmada, completada o cancelada.");
+  }
+});

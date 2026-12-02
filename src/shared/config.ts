@@ -11,7 +11,8 @@ if (Buffer.byteLength(jwtSecret, "utf8") < 32 || !jwtSecret.trim()) {
 }
 
 export const config = {
-  puerto: Number(process.env.PUERTO ?? 4000),
+  // Los hostings (Railway, Render...) asignan el puerto en PORT; en tu compu se usa PUERTO o 4000
+  puerto: Number(process.env.PORT ?? process.env.PUERTO ?? 4000),
   databaseUrl: obligatoria("DATABASE_URL"),
   jwtSecret,
   // Storage se inicializa al subir una imagen; el resto de la API puede funcionar sin estas variables.
